@@ -1,0 +1,112 @@
+// backend/prisma/schema.prisma
+// Migration command: npx prisma migrate dev --name init
+// Push to Neon:      npx prisma db push
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ──────────────────────────────────────
+// Enums
+// ──────────────────────────────────────
+
+enum Provider {
+  GOOGLE
+  GROQ
+  OPENROUTER
+}
+
+enum Category {
+  CODING
+  MATH
+  REASONING
+  QA
+  SAFETY
+}
+
+enum RunStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+// ──────────────────────────────────────
+// Models
+// ──────────────────────────────────────
+
+model User {
+  id        String         @id @default(uuid()) @db.Uuid
+  email     String         @unique
+  name      String
+  password  String
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  runs      BenchmarkRun[]
+
+  @@map("users")
+}
+
+model Model {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @unique
+  provider     Provider
+  slug         String   @unique
+  costPerToken Float    @default(0) @map("cost_per_token")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  results      Result[]
+
+  @@map("models")
+}
+
+model Prompt {
+  id        String         @id @default(uuid()) @db.Uuid
+  text      String
+  category  Category
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  runs      BenchmarkRun[]
+
+  @@map("prompts")
+}
+
+model BenchmarkRun {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  promptId  String    @map("prompt_id") @db.Uuid
+  status    RunStatus @default(PENDING)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  results Result[]
+
+  @@map("benchmark_runs")
+}
+
+model Result {
+  id            String  @id @default(uuid()) @db.Uuid
+  runId         String  @map("run_id") @db.Uuid
+  modelId       String  @map("model_id") @db.Uuid
+  response      String?
+  latencyMs     Int?    @map("latency_ms")
+  tokenCount    Int?    @map("token_count")
+  accuracyScore Float?  @map("accuracy_score")
+  semanticScore Float?  @map("semantic_score")
+  error         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  run   BenchmarkRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  model Model        @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@map("results")
+}
