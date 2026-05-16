@@ -15,10 +15,7 @@ const PORT = parseInt(process.env.PORT || "4000", 10);
 // ── Middleware ──
 app.use(
   cors({
-    origin: [
-      "http://localhost:3000",
-      process.env.FRONTEND_URL || "",
-    ].filter(Boolean),
+    origin: true, // Automatically mirrors the incoming origin
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
