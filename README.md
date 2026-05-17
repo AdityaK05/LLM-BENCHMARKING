@@ -382,6 +382,3 @@ GitHub:
 
 ---
 
-# License
-
-Thi
